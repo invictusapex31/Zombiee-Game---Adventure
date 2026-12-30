@@ -1,0 +1,6 @@
+{
+  "name": "Snow Valley",
+  "description": "A calm storybook snow valley you paint from above and walk inside, with a meltwater river, snowy pines, and a warm log cabin at evening.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

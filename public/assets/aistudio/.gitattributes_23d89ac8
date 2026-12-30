@@ -1,0 +1,44 @@
+* text=auto
+
+# Unity text files: keep LF so diffs and merges stay clean
+*.cs text eol=lf diff=csharp
+*.unity text eol=lf
+*.prefab text eol=lf
+*.asset text eol=lf
+*.meta text eol=lf
+*.mat text eol=lf
+*.anim text eol=lf
+*.controller text eol=lf
+
+# Binary assets go through Git LFS
+# Models
+*.fbx binary
+*.blend binary
+*.obj binary
+*.glb binary
+# Images
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.tga binary
+*.tif binary
+*.tiff binary
+*.psd binary
+*.exr binary
+*.hdr binary
+# Audio and video
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.mp4 binary
+*.mov binary
+# Other
+*.ttf binary
+*.otf binary
+*.dll binary
+*.so binary
+*.zip binary
+*.unitypackage binary
+# Large generated Unity data that is binary
+*TerrainData.asset binary
+LightingData.asset binary

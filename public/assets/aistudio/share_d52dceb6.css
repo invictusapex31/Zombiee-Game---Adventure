@@ -1,0 +1,33 @@
+#corner { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px }
+#corner.walking { bottom: 40px }
+#corner[hidden] { display: none }
+button, .button { font: inherit; font-size: 15px; color: inherit; text-decoration: none;
+  background: rgba(43, 26, 38, .7); border: 1px solid rgba(255, 243, 230, .4); border-radius: 8px;
+  padding: 6px 12px; cursor: pointer }
+button[hidden], .button[hidden] { display: none }
+button:disabled { opacity: .5; cursor: default }
+#title { position: absolute; left: 0; right: 0; top: 7%; text-align: center; pointer-events: none;
+  text-shadow: 0 1px 8px rgba(20, 10, 25, .85); opacity: 1; transition: opacity 1.6s }
+#title[hidden] { display: none }
+#title.gone { opacity: 0 }
+#title b { display: block; font-size: clamp(26px, 4vw, 44px); font-weight: 500 }
+#title span { font-size: 17px; opacity: .9 }
+.shade { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center;
+  padding: 20px; background: rgba(43, 26, 38, .55); z-index: 2 }
+.box { width: min(520px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow: auto;
+  background: #2b1a26; border: 1px solid rgba(255, 243, 230, .25); border-radius: 14px; padding: 22px;
+  display: grid; gap: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, .5) }
+.box h2 { margin: 0; font-size: 24px; font-weight: 500 }
+.box h3 { margin: 8px 0 0; font-size: 16px; font-weight: 500; opacity: .8 }
+.box p { font-size: 16px }
+.box label { display: grid; gap: 4px; font-size: 14px; opacity: .9 }
+.box input { font: inherit; font-size: 16px; color: inherit; background: #4a3044; border: 1px solid transparent;
+  border-radius: 8px; padding: 7px 10px; width: 100% }
+.box .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.box .main { background: #d99a86; color: #2b1a26; border-color: #d99a86 }
+.box .said { min-height: 1.4em; color: #ffd9a8 }
+.box ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px }
+.box li { display: flex; gap: 8px; align-items: center; font-size: 15px }
+.box li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.box img { width: 100%; border-radius: 8px }
+.box.wide { width: min(760px, calc(100vw - 40px)) }
