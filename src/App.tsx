@@ -12,6 +12,7 @@ const INITIAL_STATE: StudioSnapshot = {
   mode: 'paint',
   brush: 'hills',
   radius: DEFAULT_BRUSH_RADIUS,
+  paintFog: 35,
   canUndo: false,
   canRedo: false,
   muted: false,
@@ -124,17 +125,33 @@ export default function App() {
           className="pointer-events-none fixed inset-x-0 top-0 z-10 flex items-start justify-between px-7 pt-6 pb-14"
           style={{
             background:
-              'linear-gradient(180deg, rgba(22, 34, 52, 0.42) 0%, rgba(22, 34, 52, 0) 100%)',
+              snapshot.mode === 'explore'
+                ? 'linear-gradient(180deg, rgba(22, 34, 52, 0.42) 0%, rgba(22, 34, 52, 0) 100%)'
+                : 'none',
           }}
         >
           <div>
             <h1
               className="text-[2.05rem] leading-none font-medium tracking-[0.01em] text-[#f9efe7]"
-              style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+              style={{
+                fontFamily: "'Cormorant Garamond', Georgia, serif",
+                textShadow:
+                  snapshot.mode === 'paint'
+                    ? '0 2px 10px rgba(10, 18, 28, 0.58)'
+                    : 'none',
+              }}
             >
               {activePalette.name}
             </h1>
-            <div className="mt-1.5 flex items-center gap-2 text-[12px] tracking-[0.02em] text-[#e4d9d1]/88">
+            <div
+              className="mt-1.5 flex items-center gap-2 text-[12px] tracking-[0.02em] text-[#e4d9d1]/88"
+              style={{
+                textShadow:
+                  snapshot.mode === 'paint'
+                    ? '0 1px 6px rgba(10, 18, 28, 0.65)'
+                    : 'none',
+              }}
+            >
               <span>{snapshot.timeLabel}</span>
               <span aria-hidden="true">·</span>
               <span>
@@ -155,7 +172,10 @@ export default function App() {
 
       {/* Subtle paint control hints (top-right, unboxed quiet typography) */}
       {hasEntered && snapshot.mode === 'paint' && dockOpen && (
-        <div className="pointer-events-none fixed top-6 right-7 z-10 hidden items-center gap-2 text-[11px] text-[#ebe0d6]/80 md:flex">
+        <div
+          className="pointer-events-none fixed top-6 right-7 z-10 hidden items-center gap-2 text-[11px] text-[#ebe0d6]/88 md:flex"
+          style={{ textShadow: '0 1px 6px rgba(10, 18, 28, 0.65)' }}
+        >
           <span>Left-drag paint</span>
           <span aria-hidden="true">·</span>
           <span>Right-drag turn</span>
@@ -204,6 +224,7 @@ export default function App() {
           onToggleDock={() => setDockOpen((v) => !v)}
           onSelectBrush={(b) => controllerRef.current?.setBrush(b)}
           onChangeRadius={(r) => controllerRef.current?.setRadius(r)}
+          onChangeFog={(fogPct) => controllerRef.current?.setPaintFog(fogPct)}
           onUndo={() => controllerRef.current?.undo()}
           onRedo={() => controllerRef.current?.redo()}
           onToggleMode={() => controllerRef.current?.toggleMode(false)}

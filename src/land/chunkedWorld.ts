@@ -192,6 +192,7 @@ export class ChunkedWorld {
       uniforms: {
         uTime: { value: 0 },
         uOverhead: { value: 0 },
+        uFogScale: { value: 1.0 },
         uBrushTex: { value: textures.brushGrain },
         uSunDir: { value: sunDir },
         uSunColor: { value: new THREE.Color(palette.sunColor) },
@@ -236,6 +237,7 @@ export class ChunkedWorld {
       `,
       fragmentShader: `
         uniform float uOverhead;
+        uniform float uFogScale;
         uniform sampler2D uBrushTex;
         uniform vec3 uSunDir;
         uniform vec3 uSunColor;
@@ -312,12 +314,16 @@ export class ChunkedWorld {
           float submerged = smoothstep(0.08, -0.55, aboveWater);
           albedo = mix(albedo, uRiverBed, submerged * 0.92);
 
-          // Broader watercolor washes when viewed from high above (no shimmer/striping)
+          // Subtle contrast deepening overhead so snow, forest paths, riverbanks, and scree read clearly
+          albedo = mix(albedo, albedo * vec3(0.90, 0.91, 0.93), fMask * uOverhead * 0.48);
+          albedo = mix(albedo, uBankPebble * vec3(0.66, 0.68, 0.72), bankWet * uOverhead * 0.26);
+
+          // Gentle watercolor wash when viewed from high above (natural painted look without washing out terrain)
           vec3 wash = mix(uWashShade, uWashSnow, smoothstep(0.1, 0.85, wrapLit));
-          wash = mix(wash, uWashForest, fMask * 0.55);
-          wash = mix(wash, uWashMeadow, smoothstep(0.25, 0.8, vPaint.y + (gMacro.r - 0.5) * 0.2) * 0.68);
-          wash = mix(wash, uRiverBed, submerged * 0.85);
-          albedo = mix(albedo, wash, uOverhead * 0.58);
+          wash = mix(wash, uWashForest * 0.90, fMask * 0.56);
+          wash = mix(wash, uWashMeadow * 0.94, smoothstep(0.25, 0.8, vPaint.y + (gMacro.r - 0.5) * 0.2) * 0.70);
+          wash = mix(wash, uRiverBed * 0.90, submerged * 0.86);
+          albedo = mix(albedo, wash, uOverhead * 0.30);
 
           // Foreground cool blue shade
           float fgShade = smoothstep(26.0, 5.0, dist) * (1.0 - wrapLit * 0.62) * (1.0 - uOverhead * 0.78);
@@ -379,9 +385,10 @@ export class ChunkedWorld {
           vec3 viewDir = normalize(vWorldPos - uCameraPos);
           float sunSide = pow(clamp(dot(viewDir, L) * 0.5 + 0.5, 0.0, 1.0), 2.2);
           vec3 mistCol = mix(uMistColor, uMistWarm, sunSide * 0.76);
-          float distFog = 1.0 - exp(-pow(max(dist - 22.0, 0.0) * 0.0085, 1.35));
+          float fogStart = mix(22.0, 56.0, uOverhead);
+          float distFog = 1.0 - exp(-pow(max(dist - fogStart, 0.0) * 0.0085, 1.35));
           float lowMist = exp(-max(vWorldPos.y - (uWaterLevel + 0.4), 0.0) * 0.32) * smoothstep(14.0, 56.0, dist);
-          float fogAmt = clamp(max(distFog, lowMist * 0.48) * (1.0 - uOverhead * 0.58), 0.0, 0.9);
+          float fogAmt = clamp(max(distFog, lowMist * mix(0.48, 0.28, uOverhead)) * uFogScale, 0.0, 0.9);
 
           gl_FragColor = vec4(mix(albedo, mistCol, fogAmt), 1.0);
           #include <tonemapping_fragment>
@@ -396,6 +403,7 @@ export class ChunkedWorld {
       uniforms: {
         uTime: { value: 0 },
         uOverhead: { value: 0 },
+        uFogScale: { value: 1.0 },
         uBrushTex: { value: textures.brushGrain },
         uShallow: { value: new THREE.Color(palette.waterShallow) },
         uDeep: { value: new THREE.Color(palette.waterDeep) },
@@ -426,6 +434,7 @@ export class ChunkedWorld {
       fragmentShader: `
         uniform float uTime;
         uniform float uOverhead;
+        uniform float uFogScale;
         uniform sampler2D uBrushTex;
         uniform vec3 uShallow;
         uniform vec3 uDeep;
@@ -470,10 +479,13 @@ export class ChunkedWorld {
           float foamBreakup = smoothstep(0.28, 0.74, n2.r * 0.7 + n1.b * 0.3 + foamBand * 0.35);
           col = mix(col, uFoam, clamp(foamBand * foamBreakup * 0.86, 0.0, 0.9));
 
+          // Slightly richer water hue from above so the river separates cleanly from snowbanks
+          col = mix(col, col * vec3(0.76, 0.88, 1.04), uOverhead * 0.55);
           vec3 viewDir = normalize(vWorldPos - uCameraPos);
           float sunSide = pow(clamp(dot(viewDir, L) * 0.5 + 0.5, 0.0, 1.0), 2.2);
           vec3 mistCol = mix(uMistColor, uMistWarm, sunSide * 0.76);
-          float fogAmt = clamp((1.0 - exp(-pow(max(dist - 22.0, 0.0) * 0.0085, 1.35))) * (1.0 - uOverhead * 0.58), 0.0, 0.9);
+          float fogStart = mix(22.0, 56.0, uOverhead);
+          float fogAmt = clamp((1.0 - exp(-pow(max(dist - fogStart, 0.0) * 0.0085, 1.35))) * uFogScale, 0.0, 0.9);
           col = mix(col, mistCol, fogAmt);
 
           gl_FragColor = vec4(col, mix(0.68, 0.96, depthFactor) * edgeAlpha);
@@ -497,6 +509,7 @@ export class ChunkedWorld {
       uniforms: {
         uTime: { value: 0 },
         uOverhead: { value: 0 },
+        uFogScale: { value: 1.0 },
         uMap: { value: textures.pineBoughSnowHeavy },
         uSunDir: { value: sunDir },
         uSunColor: { value: new THREE.Color(palette.sunColor) },
@@ -532,6 +545,7 @@ export class ChunkedWorld {
       fragmentShader: `
         uniform sampler2D uMap;
         uniform float uOverhead;
+        uniform float uFogScale;
         uniform vec3 uSunDir;
         uniform vec3 uSunColor;
         uniform vec3 uShadeTint;
@@ -552,12 +566,15 @@ export class ChunkedWorld {
           float dist = length(vWorldPos - uCameraPos);
           float wrapLit = smoothstep(-0.35, 0.78, dot(N, L));
           float rim = pow(max(dot(-V, L), 0.0), 3.0) * (1.0 - vUv.y * 0.45);
-          vec3 col = tex.rgb * vInstColor * mix(mix(uShadeTint, uWarmTint, wrapLit), vec3(1.0), 0.28);
-          col += uSunColor * rim * 0.2;
+          vec3 col = tex.rgb * vInstColor * mix(mix(uShadeTint, uWarmTint, wrapLit), vec3(1.0), mix(0.28, 0.14, uOverhead));
+          // Natural slightly deeper pine boughs from above without looking harsh
+          col *= mix(1.0, 0.84, uOverhead);
+          col += uSunColor * rim * 0.2 * (1.0 - uOverhead * 0.45);
           vec3 viewDir = normalize(vWorldPos - uCameraPos);
           float sunSide = pow(clamp(dot(viewDir, L) * 0.5 + 0.5, 0.0, 1.0), 2.2);
           vec3 mistCol = mix(uMistColor, uMistWarm, sunSide * 0.76);
-          float fogAmt = clamp((1.0 - exp(-pow(max(dist - 22.0, 0.0) * 0.0085, 1.35))) * (1.0 - uOverhead * 0.58), 0.0, 0.9);
+          float fogStart = mix(22.0, 56.0, uOverhead);
+          float fogAmt = clamp((1.0 - exp(-pow(max(dist - fogStart, 0.0) * 0.0085, 1.35))) * uFogScale, 0.0, 0.9);
           gl_FragColor = vec4(mix(col, mistCol, fogAmt), 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -571,6 +588,7 @@ export class ChunkedWorld {
         uniforms: {
           uTime: { value: 0 },
           uOverhead: { value: 0 },
+          uFogScale: { value: 1.0 },
           uMap: { value: tex },
           uSunDir: { value: sunDir },
           uWarm: { value: new THREE.Color(warmHex) },
@@ -598,6 +616,7 @@ export class ChunkedWorld {
         fragmentShader: `
           uniform sampler2D uMap;
           uniform float uOverhead;
+          uniform float uFogScale;
           uniform vec3 uSunDir;
           uniform vec3 uWarm;
           uniform vec3 uShade;
@@ -617,7 +636,8 @@ export class ChunkedWorld {
             vec3 viewDir = normalize(vWorldPos - uCameraPos);
             float sunSide = pow(clamp(dot(viewDir, L) * 0.5 + 0.5, 0.0, 1.0), 2.2);
             vec3 mistCol = mix(uMistColor, uMistWarm, sunSide * 0.76);
-            float fogAmt = clamp((1.0 - exp(-pow(max(dist - 22.0, 0.0) * 0.0085, 1.35))) * (1.0 - uOverhead * 0.58), 0.0, 0.9);
+            float fogStart = mix(22.0, 56.0, uOverhead);
+            float fogAmt = clamp((1.0 - exp(-pow(max(dist - fogStart, 0.0) * 0.0085, 1.35))) * uFogScale, 0.0, 0.9);
             gl_FragColor = vec4(mix(col, mistCol, fogAmt), 1.0);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
@@ -652,6 +672,7 @@ export class ChunkedWorld {
         uSnowShade: { value: new THREE.Color(palette.snowShade) },
         uMistColor: { value: new THREE.Color(palette.mistColor) },
         uMistWarm: { value: new THREE.Color(palette.mistWarmColor) },
+        uFogScale: { value: 1.0 },
         uCameraPos: { value: new THREE.Vector3() },
       },
       vertexShader: `
@@ -672,6 +693,7 @@ export class ChunkedWorld {
         uniform vec3 uSnowShade;
         uniform vec3 uMistColor;
         uniform vec3 uMistWarm;
+        uniform float uFogScale;
         uniform vec3 uCameraPos;
         varying vec3 vWorldPos;
         varying vec3 vWorldNormal;
@@ -686,7 +708,7 @@ export class ChunkedWorld {
           vec3 viewDir = normalize(vWorldPos - uCameraPos);
           float sunSide = pow(clamp(dot(viewDir, L) * 0.5 + 0.5, 0.0, 1.0), 2.2);
           vec3 mistCol = mix(uMistColor, uMistWarm, sunSide * 0.76);
-          float fogAmt = clamp(1.0 - exp(-pow(max(dist - 22.0, 0.0) * 0.0085, 1.35)), 0.0, 0.9);
+          float fogAmt = clamp((1.0 - exp(-pow(max(dist - 40.0, 0.0) * 0.0085, 1.35))) * uFogScale, 0.0, 0.9);
           gl_FragColor = vec4(mix(col, mistCol, fogAmt), 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -1300,6 +1322,16 @@ export class ChunkedWorld {
     this.terrainMat.uniforms.uSnowTrailCenter.value.set(centerX, centerZ);
     this.terrainMat.uniforms.uSnowTrailSize.value = size;
     this.terrainMat.uniforms.uSnowTrailActive.value = active ? 1.0 : 0.0;
+  }
+
+  setFogScale(fogScale: number): void {
+    this.terrainMat.uniforms.uFogScale.value = fogScale;
+    this.waterMat.uniforms.uFogScale.value = fogScale;
+    this.pineTierMat.uniforms.uFogScale.value = fogScale;
+    this.grassMat.uniforms.uFogScale.value = fogScale;
+    this.bushMat.uniforms.uFogScale.value = fogScale;
+    this.flowerMat.uniforms.uFogScale.value = fogScale;
+    this.rockMat.uniforms.uFogScale.value = fogScale;
   }
 
   update(dt: number, time: number, overheadFactor: number, cameraPos: THREE.Vector3): void {

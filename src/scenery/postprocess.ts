@@ -7,6 +7,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 export interface PainterlyPostProcess {
   composer: EffectComposer;
   setEnabled: (enabled: boolean) => void;
+  setPaintClarity: (clarity: number) => void;
   setSize: (w: number, h: number, pixelRatio: number) => void;
   render: () => void;
   dispose: () => void;
@@ -26,6 +27,7 @@ const PainterlyShader = {
     uStrength: { value: 1.0 },
     uGlaze: { value: 0.16 },
     uExposure: { value: 1.06 },
+    uContrast: { value: 1.0 },
   },
   vertexShader: `
     varying vec2 vUv;
@@ -40,6 +42,7 @@ const PainterlyShader = {
     uniform float uStrength;
     uniform float uGlaze;
     uniform float uExposure;
+    uniform float uContrast;
     varying vec2 vUv;
 
     float luma(vec3 c) {
@@ -105,8 +108,9 @@ const PainterlyShader = {
         centerCol = mix(centerCol, glaze, uGlaze * uStrength);
       }
 
-      // Soft ACES filmic rolloff
+      // Soft ACES filmic rolloff + subtle clarity contrast in overhead painting mode
       vec3 col = acesFilm(centerCol * uExposure);
+      col = clamp((col - 0.5) * uContrast + 0.5, 0.0, 1.0);
 
       // Gentle storybook warm-highlight / cool-shadow split tone
       float lum = luma(col);
@@ -170,11 +174,29 @@ export function createPainterlyPostProcess(
   painterlyPass.renderToScreen = true;
   composer.addPass(painterlyPass);
 
+  let painterlyEnabled = true;
+  let paintClarity = 0;
+  const applyPostState = () => {
+    bloomPass.enabled = painterlyEnabled;
+    bloomPass.strength = THREE.MathUtils.lerp(0.42, 0.18, paintClarity);
+    bloomPass.threshold = THREE.MathUtils.lerp(0.92, 1.04, paintClarity);
+    painterlyPass.uniforms.uStrength.value = painterlyEnabled
+      ? THREE.MathUtils.lerp(1.0, 0.78, paintClarity)
+      : 0.0;
+    painterlyPass.uniforms.uGlaze.value = THREE.MathUtils.lerp(0.16, 0.08, paintClarity);
+    painterlyPass.uniforms.uExposure.value = THREE.MathUtils.lerp(1.06, 0.98, paintClarity);
+    painterlyPass.uniforms.uContrast.value = THREE.MathUtils.lerp(1.0, 1.04, paintClarity);
+  };
+
   return {
     composer,
     setEnabled: (enabled: boolean) => {
-      bloomPass.enabled = enabled;
-      painterlyPass.uniforms.uStrength.value = enabled ? 1.0 : 0.0;
+      painterlyEnabled = enabled;
+      applyPostState();
+    },
+    setPaintClarity: (clarity: number) => {
+      paintClarity = Math.max(0, Math.min(1, clarity));
+      applyPostState();
     },
     setSize: (w: number, h: number, pr: number) => {
       composer.setSize(w, h);

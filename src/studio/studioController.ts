@@ -60,6 +60,7 @@ export interface StudioSnapshot {
   mode: StudioMode;
   brush: BrushId;
   radius: number;
+  paintFog: number; // 0..100% painting mode fog slider (default 20)
   canUndo: boolean;
   canRedo: boolean;
   muted: boolean;
@@ -81,6 +82,7 @@ export interface StudioSnapshot {
 export interface StudioController {
   setBrush: (brush: BrushId) => void;
   setRadius: (radius: number) => void;
+  setPaintFog: (fogPct: number) => void;
   undo: () => void;
   redo: () => void;
   toggleMode: (atBrush?: boolean) => void;
@@ -163,6 +165,9 @@ export function mountStudio(
   let mode: StudioMode = 'paint';
   let brush: BrushId = 'hills';
   let radius = DEFAULT_BRUSH_RADIUS;
+  let paintFog = 0.35; // gentle natural 35% fog in painting mode
+  let paintBlend = 1.0; // smooth 1 (paint clarity) <-> 0 (explore dawn atmosphere)
+  let lastShadowD = 44;
   let painterly = true;
   let savedLabel = loaded ? 'Restored' : 'Saved';
   let interactPrompt: string | null = null;
@@ -353,8 +358,11 @@ export function mountStudio(
     sky.setDayLook(dayLook);
     chunkedWorld.setDayLook(dayLook);
     sunLight.color.setRGB(dayLook.sunColor[0], dayLook.sunColor[1], dayLook.sunColor[2]);
-    sunLight.intensity = dayLook.sunIntensity;
-    hemiLight.intensity = dayLook.hemiIntensity;
+    // Balance ambient/fill gently so cabins & trees read crisply without crushed black shadows
+    sunLight.intensity = dayLook.sunIntensity * THREE.MathUtils.lerp(1.0, 1.08, paintBlend);
+    hemiLight.intensity = dayLook.hemiIntensity * THREE.MathUtils.lerp(1.0, 0.80, paintBlend);
+    coolFill.intensity = palette.fillIntensity * THREE.MathUtils.lerp(1.0, 0.78, paintBlend);
+    scene.environmentIntensity = THREE.MathUtils.lerp(0.42, 0.34, paintBlend);
     (scene.fog as THREE.FogExp2).color.setRGB(
       dayLook.mistCool[0],
       dayLook.mistCool[1],
@@ -409,6 +417,7 @@ export function mountStudio(
       mode,
       brush,
       radius,
+      paintFog: Math.round(paintFog * 100),
       canUndo: undoHistory.canUndo,
       canRedo: undoHistory.canRedo,
       muted: synth.isMuted,
@@ -1687,6 +1696,23 @@ export function mountStudio(
 
     const desiredOverhead = mode === 'paint' ? THREE.MathUtils.smoothstep(camera.position.y, 14, 42) : 0;
     overheadFactor = THREE.MathUtils.damp(overheadFactor, desiredOverhead, 4.5, dt);
+    const targetPaintBlend = mode === 'paint' ? 1.0 : 0.0;
+    paintBlend = THREE.MathUtils.damp(paintBlend, targetPaintBlend, 4.5, dt);
+    postProcess?.setPaintClarity(paintBlend);
+
+    // Widen soft shadow frustum in painting mode so trees & cabins stay clearly grounded across the valley
+    if (!isSoftwareGl) {
+      const wantD = mode === 'paint' ? 76 : 44;
+      if (Math.abs(wantD - lastShadowD) > 0.5) {
+        lastShadowD = wantD;
+        sunLight.shadow.camera.left = -wantD;
+        sunLight.shadow.camera.right = wantD;
+        sunLight.shadow.camera.top = wantD;
+        sunLight.shadow.camera.bottom = -wantD;
+        sunLight.shadow.camera.updateProjectionMatrix();
+        renderer.shadowMap.needsUpdate = true;
+      }
+    }
 
     // Hold T (>= 0.45s) pauses or resumes the calm day clock
     if (tHolding && !tHoldTriggered) {
@@ -1815,9 +1841,13 @@ export function mountStudio(
     wildlife.update(dt, lifeX, lifeZ, mode === 'explore' || paintCam.distance < 120);
 
     sky.update(elapsed, camera.position);
-    weather.update(dt, elapsed, camera.position, true);
+    // Keep dynamic weather fog/snow off during painting mode; keep full dawn atmosphere in Step in mode
+    weather.update(dt, elapsed, camera.position, mode === 'explore');
     const fogObj = scene.fog as THREE.FogExp2;
-    fogObj.density = 0.0046 * weather.fogMultiplier;
+    const activeFogScale = THREE.MathUtils.lerp(1.0, paintFog, paintBlend);
+    const weatherMult = THREE.MathUtils.lerp(weather.fogMultiplier, 1.0, paintBlend);
+    fogObj.density = 0.0046 * activeFogScale * weatherMult;
+    chunkedWorld.setFogScale(activeFogScale);
     snowTrail.update(dt, player.x, player.z);
     chunkedWorld.setSnowTrail(
       snowTrail.texture,
@@ -2027,6 +2057,10 @@ export function mountStudio(
       if (pointerHoverWorld) {
         updateBrushRingThrottled(pointerHoverWorld.x, pointerHoverWorld.z);
       }
+      emitState();
+    },
+    setPaintFog: (fogPct: number) => {
+      paintFog = clamp(fogPct / 100, 0, 1);
       emitState();
     },
     undo,

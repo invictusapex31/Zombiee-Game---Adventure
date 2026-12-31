@@ -15,3 +15,59 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+.sv-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 16px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sv-slider:focus-visible {
+  outline: 1px solid rgba(235, 198, 144, 0.75);
+  outline-offset: 2px;
+}
+
+.sv-slider::-webkit-slider-runnable-track {
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    rgba(232, 194, 138, 0.65) 0%,
+    rgba(232, 194, 138, 0.35) 100%
+  );
+  border-radius: 1px;
+}
+
+.sv-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 7px;
+  height: 12px;
+  margin-top: -5px;
+  background: #f0cfa0;
+  border: 1px solid #2b2117;
+  border-radius: 1px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.sv-slider:hover::-webkit-slider-thumb {
+  background: #fae2be;
+  transform: scale(1.1);
+}
+
+.sv-slider::-moz-range-track {
+  height: 1.5px;
+  background: rgba(232, 194, 138, 0.42);
+  border-radius: 1px;
+}
+
+.sv-slider::-moz-range-thumb {
+  width: 7px;
+  height: 12px;
+  background: #f0cfa0;
+  border: 1px solid #2b2117;
+  border-radius: 1px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}

@@ -32,6 +32,7 @@ interface StudioHUDProps {
   onToggleDock: () => void;
   onSelectBrush: (b: BrushId) => void;
   onChangeRadius: (r: number) => void;
+  onChangeFog: (fogPct: number) => void;
   onUndo: () => void;
   onRedo: () => void;
   onToggleMode: () => void;
@@ -59,6 +60,7 @@ export function StudioHUD({
   onToggleDock,
   onSelectBrush,
   onChangeRadius,
+  onChangeFog,
   onUndo,
   onRedo,
   onToggleMode,
@@ -75,42 +77,51 @@ export function StudioHUD({
         <div
           role="status"
           aria-live="polite"
-          className="mb-2 flex items-center gap-2 rounded-md border border-[#f5c086]/45 bg-[#131f2f]/88 px-3 py-1.5 text-[12px] font-medium text-[#f7ece2] shadow-[0_6px_20px_rgba(8,14,24,0.45)]"
+          className="mb-2.5 flex items-center gap-2 rounded-sm border border-[#e0be8e]/38 bg-[#12181f]/86 px-3.5 py-1.5 text-[12px] tracking-[0.02em] text-[#f5ebdf] shadow-[0_6px_24px_rgba(6,10,16,0.52)]"
         >
-          <kbd className="rounded bg-[#f4c58c] px-1.5 py-0.5 text-[10px] font-bold text-[#1a2636]">E</kbd>
+          <span className="border-b border-[#e8c694]/70 px-1 text-[10px] font-medium tracking-[0.12em] text-[#f4d4a2]">
+            E
+          </span>
           <span className="whitespace-nowrap">{state.interactPrompt}</span>
         </div>
       )}
+
+      {/* Quiet hairline fold tab matching the game's serif & brass typography */}
       <button
         type="button"
         onClick={onToggleDock}
         aria-expanded={dockOpen}
-        className="mb-1 flex items-center gap-1.5 rounded-t-md border border-b-0 border-white/15 bg-[#142030]/82 px-3 py-0.5 text-[11px] font-medium tracking-[0.02em] text-[#eadfd7]/90 transition-colors hover:bg-[#1e3047]/92 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c086]"
+        className="mb-0 flex cursor-pointer items-center gap-1.5 rounded-t-sm border border-b-0 border-[#d6b88e]/22 bg-[#12181f]/82 px-3.5 py-0.5 text-[10px] font-medium tracking-[0.16em] uppercase text-[#e4d4c2]/80 transition-colors hover:bg-[#1a222b]/92 hover:text-[#f8e4c4] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[#e6c38f]"
       >
         {dockOpen ? (
           <>
-            <ChevronDown className="h-3 w-3" aria-hidden="true" />
+            <ChevronDown className="h-3 w-3 opacity-80" aria-hidden="true" />
             <span className="whitespace-nowrap">Hide</span>
           </>
         ) : (
           <>
-            <ChevronUp className="h-3 w-3" aria-hidden="true" />
-            <span className="whitespace-nowrap">Controls</span>
+            <ChevronUp className="h-3 w-3 opacity-80" aria-hidden="true" />
+            <span className="whitespace-nowrap">Tools</span>
           </>
         )}
       </button>
 
+      {/* Handcrafted cedar-slate & hairline brass dock matching the game HUD */}
       <div
-        className={`flex flex-wrap items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-[#131f2f]/86 px-2.5 py-2 shadow-[0_10px_32px_rgba(8,14,24,0.42)] transition-all duration-200 ${
+        className={`rounded-sm border border-[#d6b88e]/24 bg-[#12181f]/84 shadow-[0_14px_40px_rgba(6,10,16,0.55),inset_0_1px_0_rgba(242,216,178,0.08)] transition-all duration-200 ${
           dockOpen
             ? 'pointer-events-auto translate-y-0 opacity-100'
             : 'pointer-events-none translate-y-6 opacity-0'
         }`}
       >
         {state.mode === 'paint' ? (
-          <>
-            {/* Brush palette */}
-            <div className="flex items-center gap-1" role="toolbar" aria-label="Painting brushes">
+          <div className="flex flex-col">
+            {/* Upper strip: terrain brushes as quiet serif/clean tabs with brass underline active state */}
+            <div
+              className="flex items-center justify-center gap-1 overflow-x-auto border-b border-[#d6b88e]/14 px-3 pt-1.5 pb-0"
+              role="toolbar"
+              aria-label="Painting brushes"
+            >
               {BRUSH_TOOLS.map((tool) => {
                 const active = state.brush === tool.id;
                 return (
@@ -120,191 +131,294 @@ export function StudioHUD({
                     onClick={() => onSelectBrush(tool.id)}
                     aria-pressed={active}
                     title={`${tool.label} (${tool.keyHint})`}
-                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c086] ${
+                    className={`relative flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-3.5 py-2 text-[12px] tracking-[0.04em] transition-colors focus-visible:outline-1 focus-visible:outline-offset-[-2px] focus-visible:outline-[#e6c38f] ${
                       active
-                        ? 'bg-[#f4d7b7] text-[#1c2838]'
-                        : 'text-[#e8ddd5]/88 hover:bg-white/10 hover:text-white'
+                        ? 'font-medium text-[#f8e0b6]'
+                        : 'text-[#d9cbbd]/76 hover:text-[#f6ece0]'
                     }`}
                   >
-                    {tool.icon}
+                    <span className={active ? 'text-[#eac489]' : 'opacity-72'}>{tool.icon}</span>
                     <span>{tool.label}</span>
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-2.5 bottom-0 left-2.5 h-[1.5px] bg-[#e8c38a]"
+                      />
+                    )}
                   </button>
                 );
               })}
             </div>
 
-            <div className="mx-1 h-5 w-px bg-white/15" aria-hidden="true" />
+            {/* Lower strip: balanced single-row precision sliders, utility links & brass Step in action */}
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2">
+              <div className="flex items-center gap-4">
+                <label className="flex items-center gap-2 whitespace-nowrap text-[10px] tracking-[0.14em] uppercase text-[#cfc0b0]/78">
+                  <span>Size</span>
+                  <input
+                    type="range"
+                    min={MIN_BRUSH_RADIUS}
+                    max={MAX_BRUSH_RADIUS}
+                    step={1}
+                    value={state.radius}
+                    onChange={(e) => onChangeRadius(Number(e.target.value))}
+                    className="sv-slider w-20"
+                  />
+                  <span className="w-7 text-right text-[11px] font-medium tracking-normal normal-case tabular-nums text-[#f2e4d3]">
+                    {state.radius}m
+                  </span>
+                </label>
 
-            {/* Brush radius slider */}
-            <label className="flex items-center gap-2 px-1 text-[11px] text-[#ded3ca]/85 whitespace-nowrap">
-              <span>Size</span>
-              <input
-                type="range"
-                min={MIN_BRUSH_RADIUS}
-                max={MAX_BRUSH_RADIUS}
-                step={1}
-                value={state.radius}
-                onChange={(e) => onChangeRadius(Number(e.target.value))}
-                className="h-1.5 w-20 cursor-pointer accent-[#f4c58c]"
-              />
-              <span className="w-6 text-right tabular-nums text-[#f7ece2]">{state.radius}m</span>
-            </label>
+                <span className="h-3.5 w-px bg-[#d6b88e]/18" aria-hidden="true" />
 
-            <div className="mx-1 h-5 w-px bg-white/15" aria-hidden="true" />
+                <label
+                  className="flex items-center gap-2 whitespace-nowrap text-[10px] tracking-[0.14em] uppercase text-[#cfc0b0]/78"
+                  title="Painting mode fog density (0–100%)"
+                >
+                  <span>Fog</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={state.paintFog}
+                    onChange={(e) => onChangeFog(Number(e.target.value))}
+                    className="sv-slider w-20"
+                  />
+                  <span className="w-8 text-right text-[11px] font-medium tracking-normal normal-case tabular-nums text-[#f2e4d3]">
+                    {state.paintFog}%
+                  </span>
+                </label>
+              </div>
 
-            {/* Undo / Redo */}
-            <div className="flex items-center gap-0.5">
-              <button
-                type="button"
-                onClick={onUndo}
-                disabled={!state.canUndo}
-                title="Undo (Ctrl+Z)"
-                aria-label="Undo"
-                className="rounded-md p-1.5 text-[#e8ddd5]/85 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c086]"
-              >
-                <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={onRedo}
-                disabled={!state.canRedo}
-                title="Redo (Ctrl+Y)"
-                aria-label="Redo"
-                className="rounded-md p-1.5 text-[#e8ddd5]/85 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c086]"
-              >
-                <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onUndo}
+                  disabled={!state.canUndo}
+                  title="Undo (Ctrl+Z)"
+                  aria-label="Undo"
+                  className="cursor-pointer p-1.5 text-[#d9cbbd]/80 transition-colors hover:text-[#f8e4c4] disabled:cursor-default disabled:opacity-28 focus-visible:outline-1 focus-visible:outline-[#e6c38f]"
+                >
+                  <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onRedo}
+                  disabled={!state.canRedo}
+                  title="Redo (Ctrl+Y)"
+                  aria-label="Redo"
+                  className="cursor-pointer p-1.5 text-[#d9cbbd]/80 transition-colors hover:text-[#f8e4c4] disabled:cursor-default disabled:opacity-28 focus-visible:outline-1 focus-visible:outline-[#e6c38f]"
+                >
+                  <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+
+                <span className="mx-1 h-3.5 w-px bg-[#d6b88e]/18" aria-hidden="true" />
+
+                <button
+                  type="button"
+                  onClick={onResetEmpty}
+                  title="Clear to empty valley"
+                  className="cursor-pointer whitespace-nowrap px-1.5 py-1 text-[10px] tracking-[0.12em] uppercase text-[#cfc0b0]/76 transition-colors hover:text-[#f8e4c4] focus-visible:outline-1 focus-visible:outline-[#e6c38f]"
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={onResetStarter}
+                  title="Restore starter valley"
+                  aria-label="Restore starter valley"
+                  className="cursor-pointer p-1.5 text-[#cfc0b0]/76 transition-colors hover:text-[#f8e4c4] focus-visible:outline-1 focus-visible:outline-[#e6c38f]"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+
+                <span className="mx-1 h-3.5 w-px bg-[#d6b88e]/18" aria-hidden="true" />
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onSelectEnvironment(state.environment === 'snow' ? 'meadow' : 'snow')
+                  }
+                  title={
+                    state.environment === 'snow'
+                      ? 'Switch to Misty Meadow'
+                      : 'Switch to Snow Valley'
+                  }
+                  className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-1.5 py-1 text-[10px] tracking-[0.12em] uppercase text-[#dfd2c3]/82 transition-colors hover:text-[#f8e4c4] focus-visible:outline-1 focus-visible:outline-[#e6c38f]"
+                >
+                  {state.environment === 'snow' ? (
+                    <>
+                      <Snowflake className="h-3 w-3 text-[#b8d4ec]" aria-hidden="true" />
+                      <span>Snow</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sun className="h-3 w-3 text-[#f0ca92]" aria-hidden="true" />
+                      <span>Meadow</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onToggleJournal}
+                  title="Field Journal (J)"
+                  className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-1.5 py-1 text-[10px] tracking-[0.12em] uppercase text-[#dfd2c3]/82 transition-colors hover:text-[#f8e4c4] focus-visible:outline-1 focus-visible:outline-[#e6c38f]"
+                >
+                  <BookOpen className="h-3 w-3 opacity-82" aria-hidden="true" />
+                  <span>
+                    Journal{' '}
+                    <span className="tabular-nums text-[#ecc995]">
+                      {state.unlockedChapterIds.length}/{STORY_CHAPTERS.length}
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onTogglePainterly}
+                  aria-pressed={state.painterly}
+                  title="Toggle painterly filter"
+                  className={`cursor-pointer whitespace-nowrap px-1.5 py-1 text-[10px] tracking-[0.12em] uppercase transition-colors focus-visible:outline-1 focus-visible:outline-[#e6c38f] ${
+                    state.painterly
+                      ? 'text-[#f6dab0] underline decoration-[#e5c08a]/75 underline-offset-4'
+                      : 'text-[#cfc0b0]/58 hover:text-[#f2e4d3]'
+                  }`}
+                >
+                  Painterly
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onToggleMute}
+                  aria-label={state.muted ? 'Unmute sound' : 'Mute sound'}
+                  title={state.muted ? 'Unmute (M)' : 'Mute (M)'}
+                  className="cursor-pointer p-1.5 text-[#d9cbbd]/78 transition-colors hover:text-[#f8e4c4] focus-visible:outline-1 focus-visible:outline-[#e6c38f]"
+                >
+                  {state.muted ? (
+                    <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </button>
+
+                <span className="mx-1 h-3.5 w-px bg-[#d6b88e]/18" aria-hidden="true" />
+
+                <button
+                  type="button"
+                  onClick={onToggleMode}
+                  className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm border border-[#e6c18b]/55 bg-[#2a2219]/90 px-4 py-1 text-[15px] leading-tight font-medium tracking-[0.03em] text-[#f9e1b8] transition-colors hover:border-[#f0cf9c]/85 hover:bg-[#3a2e20] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[#f2d09c]"
+                  style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                >
+                  <Footprints className="h-3.5 w-3.5 text-[#e9c48a]" aria-hidden="true" />
+                  <span>Step in</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* Explore mode single quiet bar matching the unboxed HUD typography */
+          <div className="flex flex-wrap items-center justify-center gap-3 px-4 py-2">
+            <div className="flex items-center gap-2.5 whitespace-nowrap text-[11px] tracking-[0.04em] text-[#e3d7c8]/84">
+              <span>WASD walk</span>
+              <span aria-hidden="true">·</span>
+              <span>Shift run</span>
+              <span aria-hidden="true">·</span>
+              <span>Space jump</span>
+              <span aria-hidden="true">·</span>
+              <span>F {state.flying ? 'land' : 'fly'}</span>
+              <span aria-hidden="true">·</span>
+              <span>C sink</span>
+              <span aria-hidden="true">·</span>
+              <span>E use</span>
+              <span aria-hidden="true">·</span>
+              <span>Drag / click look</span>
             </div>
 
-            <div className="mx-1 h-5 w-px bg-white/15" aria-hidden="true" />
+            <span className="h-3.5 w-px bg-[#d6b88e]/18" aria-hidden="true" />
 
-            {/* Valley Reset */}
             <button
               type="button"
-              onClick={onResetEmpty}
-              title="Clear to empty valley"
-              className="whitespace-nowrap rounded-md px-2 py-1.5 text-[11px] font-medium text-[#d8cec6]/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c086]"
+              onClick={() =>
+                onSelectEnvironment(state.environment === 'snow' ? 'meadow' : 'snow')
+              }
+              title={
+                state.environment === 'snow'
+                  ? 'Switch to Misty Meadow'
+                  : 'Switch to Snow Valley'
+              }
+              className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-1.5 py-1 text-[10px] tracking-[0.12em] uppercase text-[#dfd2c3]/82 transition-colors hover:text-[#f8e4c4] focus-visible:outline-1 focus-visible:outline-[#e6c38f]"
             >
-              Empty
+              {state.environment === 'snow' ? (
+                <>
+                  <Snowflake className="h-3 w-3 text-[#b8d4ec]" aria-hidden="true" />
+                  <span>Snow</span>
+                </>
+              ) : (
+                <>
+                  <Sun className="h-3 w-3 text-[#f0ca92]" aria-hidden="true" />
+                  <span>Meadow</span>
+                </>
+              )}
             </button>
+
             <button
               type="button"
-              onClick={onResetStarter}
-              title="Restore starter valley"
-              aria-label="Restore starter valley"
-              className="rounded-md p-1.5 text-[#d8cec6]/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c086]"
+              onClick={onToggleJournal}
+              title="Field Journal (J)"
+              className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap px-1.5 py-1 text-[10px] tracking-[0.12em] uppercase text-[#dfd2c3]/82 transition-colors hover:text-[#f8e4c4] focus-visible:outline-1 focus-visible:outline-[#e6c38f]"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <BookOpen className="h-3 w-3 opacity-82" aria-hidden="true" />
+              <span>
+                Journal{' '}
+                <span className="tabular-nums text-[#ecc995]">
+                  {state.unlockedChapterIds.length}/{STORY_CHAPTERS.length}
+                </span>
+              </span>
             </button>
-          </>
-        ) : (
-          <div className="flex items-center gap-3 px-2 py-1 text-[12px] text-[#e7ddd5]/90 whitespace-nowrap">
-            <span>WASD walk</span>
-            <span aria-hidden="true">·</span>
-            <span>Shift run</span>
-            <span aria-hidden="true">·</span>
-            <span>Space jump / fly</span>
-            <span aria-hidden="true">·</span>
-            <span>F {state.flying ? 'land' : 'fly'}</span>
-            <span aria-hidden="true">·</span>
-            <span>C sink</span>
-            <span aria-hidden="true">·</span>
-            <span>E use</span>
-            <span aria-hidden="true">·</span>
-            <span>Drag or click to look</span>
+
+            <button
+              type="button"
+              onClick={onTogglePainterly}
+              aria-pressed={state.painterly}
+              title="Toggle painterly filter"
+              className={`cursor-pointer whitespace-nowrap px-1.5 py-1 text-[10px] tracking-[0.12em] uppercase transition-colors focus-visible:outline-1 focus-visible:outline-[#e6c38f] ${
+                state.painterly
+                  ? 'text-[#f6dab0] underline decoration-[#e5c08a]/75 underline-offset-4'
+                  : 'text-[#cfc0b0]/58 hover:text-[#f2e4d3]'
+              }`}
+            >
+              Painterly
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleMute}
+              aria-label={state.muted ? 'Unmute sound' : 'Mute sound'}
+              title={state.muted ? 'Unmute (M)' : 'Mute (M)'}
+              className="cursor-pointer p-1.5 text-[#d9cbbd]/78 transition-colors hover:text-[#f8e4c4] focus-visible:outline-1 focus-visible:outline-[#e6c38f]"
+            >
+              {state.muted ? (
+                <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+
+            <span className="h-3.5 w-px bg-[#d6b88e]/18" aria-hidden="true" />
+
+            <button
+              type="button"
+              onClick={onToggleMode}
+              className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm border border-[#e6c18b]/55 bg-[#2a2219]/90 px-4 py-1 text-[15px] leading-tight font-medium tracking-[0.03em] text-[#f9e1b8] transition-colors hover:border-[#f0cf9c]/85 hover:bg-[#3a2e20] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[#f2d09c]"
+              style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+            >
+              <Paintbrush className="h-3.5 w-3.5 text-[#e9c48a]" aria-hidden="true" />
+              <span>Paint</span>
+            </button>
           </div>
         )}
-
-        <div className="mx-1 h-5 w-px bg-white/15" aria-hidden="true" />
-
-        {/* Step in / Paint mode toggle */}
-        <button
-          type="button"
-          onClick={onToggleMode}
-          className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-[#f4c58c] px-3 py-1.5 text-[12px] font-semibold text-[#1a2636] transition-colors hover:bg-[#ffd6a3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-        >
-          {state.mode === 'paint' ? (
-            <>
-              <Footprints className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Step in</span>
-            </>
-          ) : (
-            <>
-              <Paintbrush className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Paint</span>
-            </>
-          )}
-        </button>
-
-        {/* Environment switcher: Snow Valley / Misty Meadow */}
-        <button
-          type="button"
-          onClick={() =>
-            onSelectEnvironment(state.environment === 'snow' ? 'meadow' : 'snow')
-          }
-          title={
-            state.environment === 'snow'
-              ? 'Switch to Misty Meadow'
-              : 'Switch to Snow Valley'
-          }
-          className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[11px] font-medium text-[#e8ddd5]/88 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c086]"
-        >
-          {state.environment === 'snow' ? (
-            <>
-              <Snowflake className="h-3.5 w-3.5 text-[#b9d9f0]" aria-hidden="true" />
-              <span>Snow</span>
-            </>
-          ) : (
-            <>
-              <Sun className="h-3.5 w-3.5 text-[#f7ce93]" aria-hidden="true" />
-              <span>Meadow</span>
-            </>
-          )}
-        </button>
-
-        {/* Field Journal, Painterly & Sound controls */}
-        <button
-          type="button"
-          onClick={onToggleJournal}
-          title="Field Journal (J)"
-          className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[11px] font-medium text-[#e8ddd5]/88 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c086]"
-        >
-          <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>
-            Journal{' '}
-            <span className="tabular-nums text-[#f2caa0]/90">
-              {state.unlockedChapterIds.length}/{STORY_CHAPTERS.length}
-            </span>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onTogglePainterly}
-          aria-pressed={state.painterly}
-          title="Toggle painterly filter"
-          className={`whitespace-nowrap rounded-md px-2.5 py-1.5 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c086] ${
-            state.painterly
-              ? 'bg-[#314c69] text-[#fff1e2]'
-              : 'text-[#d8cec6]/75 hover:bg-white/10 hover:text-white'
-          }`}
-        >
-          Painterly
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleMute}
-          aria-label={state.muted ? 'Unmute sound' : 'Mute sound'}
-          title={state.muted ? 'Unmute (M)' : 'Mute (M)'}
-          className="rounded-md p-1.5 text-[#e8ddd5]/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c086]"
-        >
-          {state.muted ? (
-            <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-        </button>
       </div>
     </div>
   );
